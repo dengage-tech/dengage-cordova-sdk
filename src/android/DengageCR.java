@@ -17,6 +17,11 @@ import com.dengage.sdk.Dengage;
 import com.dengage.sdk.DengageManager;
 import com.dengage.sdk.callback.DengageCallback;
 import com.dengage.sdk.callback.DengageError;
+import com.dengage.sdk.domain.inboxchannel.model.InboxChannelCtaButton;
+import com.dengage.sdk.domain.inboxchannel.model.InboxChannelEvent;
+import com.dengage.sdk.domain.inboxchannel.model.InboxChannelEventType;
+import com.dengage.sdk.domain.inboxchannel.model.InboxChannelMessage;
+import com.dengage.sdk.domain.inboxchannel.model.InboxChannelMessageData;
 import com.dengage.sdk.domain.push.model.Message;
 import com.dengage.sdk.domain.tag.model.TagItem;
 import com.dengage.sdk.inapp.InAppBroadcastReceiver;
@@ -59,6 +64,15 @@ public class DengageCR extends CordovaPlugin {
         super.initialize(cordova, webView);
         this.context = this.cordova.getActivity().getApplicationContext();
         this.manager = DengageManager.getInstance(this.context);
+    }
+
+    /**
+     * Cordova runs {@link #execute} on the WebView thread. Event APIs can do
+     * SharedPreferences + Gson work before the network call is dispatched, which
+     * triggers PluginManager THREAD WARNING and UI jank.
+     */
+    private void executeAsync(Runnable action) {
+        this.cordova.getThreadPool().execute(action);
     }
 
 
@@ -119,69 +133,68 @@ public class DengageCR extends CordovaPlugin {
 
         if (action.equals("pageView")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.pageView(data, callbackContext);
-
+            this.executeAsync(() -> this.pageView(data, callbackContext));
             return true;
         }
 
         if (action.equals("addToCart")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.addToCart(data, callbackContext);
+            this.executeAsync(() -> this.addToCart(data, callbackContext));
             return true;
         }
 
         if (action.equals("removeFromCart")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.removeFromCart(data, callbackContext);
+            this.executeAsync(() -> this.removeFromCart(data, callbackContext));
             return true;
         }
 
         if (action.equals("viewCart")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.viewCart(data, callbackContext);
+            this.executeAsync(() -> this.viewCart(data, callbackContext));
             return true;
         }
 
         if (action.equals("beginCheckout")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.beginCheckout(data, callbackContext);
+            this.executeAsync(() -> this.beginCheckout(data, callbackContext));
             return true;
         }
 
         if (action.equals("placeOrder")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.placeOrder(data, callbackContext);
+            this.executeAsync(() -> this.placeOrder(data, callbackContext));
             return true;
         }
 
         if (action.equals("cancelOrder")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.cancelOrder(data, callbackContext);
+            this.executeAsync(() -> this.cancelOrder(data, callbackContext));
             return true;
         }
 
         if (action.equals("addToWishList")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.addToWishList(data, callbackContext);
+            this.executeAsync(() -> this.addToWishList(data, callbackContext));
             return true;
         }
 
         if (action.equals("removeFromWishList")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.removeFromWishList(data, callbackContext);
+            this.executeAsync(() -> this.removeFromWishList(data, callbackContext));
             return true;
         }
 
         if (action.equals("search")) {
             JSONObject data = new JSONObject(args.getString(0));
-            this.search(data, callbackContext);
+            this.executeAsync(() -> this.search(data, callbackContext));
             return true;
         }
 
         if (action.equals("sendDeviceEvent")) {
             String tableName = args.getString(0);
             JSONObject data = new JSONObject(args.getString(1));
-            this.sendDeviceEvent(tableName, data, callbackContext);
+            this.executeAsync(() -> this.sendDeviceEvent(tableName, data, callbackContext));
             return true;
         }
 
@@ -367,7 +380,7 @@ public class DengageCR extends CordovaPlugin {
             String eventTable = args.getString(0);
             String key = args.getString(1);
             JSONObject parameters = new JSONObject(args.getString(2));
-            this.sendCustomEvent(eventTable, key, parameters, callbackContext);
+            this.executeAsync(() -> this.sendCustomEvent(eventTable, key, parameters, callbackContext));
             return true;
         }
 
@@ -439,6 +452,28 @@ public class DengageCR extends CordovaPlugin {
 
         if (action.equals("getTrackingPermission")) {
             this.getTrackingPermission(callbackContext);
+            return true;
+        }
+
+        if (action.equals("removeInAppMessageDisplay")) {
+            Dengage.INSTANCE.removeInAppMessageDisplay();
+            callbackContext.success();
+            return true;
+        }
+
+        if (action.equals("getInboxChannelMessages")) {
+            this.getInboxChannelMessages(args.optInt(0, 20), callbackContext);
+            return true;
+        }
+
+        if (action.equals("sendInboxChannelEvents")) {
+            this.sendInboxChannelEvents(args.getJSONArray(0), callbackContext);
+            return true;
+        }
+
+        if (action.equals("setLocationPermission")) {
+            Dengage.INSTANCE.setLocationPermission(args.getString(0));
+            callbackContext.success();
             return true;
         }
 
@@ -788,7 +823,7 @@ public class DengageCR extends CordovaPlugin {
                 }
             };
 
-            Dengage.INSTANCE.getInboxMessages(offset, limit, callback);
+            Dengage.INSTANCE.getInboxMessages(limit, offset, callback);
         } catch (Exception e) {
             callbackContext.error(e.getMessage());
         }
@@ -1772,6 +1807,82 @@ public class DengageCR extends CordovaPlugin {
             callbackContext.error(e.getMessage());
         }
     }
+
+    private void getInboxChannelMessages(int limit, CallbackContext callbackContext) {
+        Dengage.INSTANCE.getInboxChannelMessages(limit, new DengageCallback<List<InboxChannelMessage>>() {
+            @Override
+            public void onResult(List<InboxChannelMessage> result) {
+                try {
+                    JSONArray array = new JSONArray();
+                    for (InboxChannelMessage message : result) {
+                        array.put(inboxChannelMessageToJson(message));
+                    }
+                    callbackContext.success(array.toString());
+                } catch (JSONException e) {
+                    callbackContext.error(e.getMessage());
+                }
+            }
+
+            @Override
+            public void onError(@NotNull DengageError error) {
+                callbackContext.error(error.getErrorMessage());
+            }
+        });
+    }
+
+    /** Same JSON shape as the React Native SDK and the iOS side of this plugin. */
+    private JSONObject inboxChannelMessageToJson(InboxChannelMessage message) throws JSONException {
+        InboxChannelMessageData data = message.getData();
+        JSONArray buttons = new JSONArray();
+        if (data.getCtaButtons() != null) {
+            for (InboxChannelCtaButton cta : data.getCtaButtons()) {
+                buttons.put(new JSONObject()
+                        .put("buttonId", cta.getButtonId())
+                        .put("label", cta.getLabel())
+                        .put("iosDeeplink", cta.getIosDeeplink())
+                        .put("androidDeeplink", cta.getAndroidDeeplink())
+                        .put("webUrl", cta.getWebUrl()));
+            }
+        }
+        JSONObject dataJson = new JSONObject()
+                .put("title", data.getTitle())
+                .put("message", data.getMessage())
+                .put("imageUrl", data.getImageUrl())
+                .put("isPinned", data.isPinned())
+                .put("receiveDate", data.getReceiveDate())
+                .put("messageDetails", data.getMessageDetails())
+                .put("ctaButtons", buttons);
+        return new JSONObject()
+                .put("id", message.getId())
+                .put("isRead", message.isRead())
+                .put("priority", message.getPriority())
+                .put("isDeleted", message.isDeleted())
+                .put("data", dataJson);
+    }
+
+    private void sendInboxChannelEvents(JSONArray events, CallbackContext callbackContext) throws JSONException {
+        List<InboxChannelEvent> list = new ArrayList<>();
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject item = events.getJSONObject(i);
+            String code = item.optString("eventType");
+            InboxChannelEventType type = null;
+            for (InboxChannelEventType candidate : InboxChannelEventType.values()) {
+                if (candidate.getCode().equals(code)) {
+                    type = candidate;
+                }
+            }
+            if (type == null || item.isNull("messageId")) {
+                callbackContext.error("eventType (IM, OP, CL, DT) and messageId are required");
+                return;
+            }
+            String details = item.isNull("messageDetails") ? null : item.getString("messageDetails");
+            list.add(new InboxChannelEvent(type, item.getString("messageId"), details));
+        }
+        if (!list.isEmpty()) {
+            Dengage.INSTANCE.sendInboxChannelEvents(list);
+        }
+        callbackContext.success();
+    }
 }
 
 class NotifReciever extends NotificationReceiver {
@@ -1849,6 +1960,4 @@ class InAppReceiver extends InAppBroadcastReceiver {
         }
         catch (Exception e){}
     }
-
-
 }

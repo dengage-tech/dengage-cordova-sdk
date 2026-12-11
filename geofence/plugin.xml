@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin id="cordova-plugin-dengage-geofence" version="1.1.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
+    <name>Dengage Geofence</name>
+    <description>Adds the native Dengage geofence modules to cordova-plugin-dengage. Install it only if you use geofence.</description>
+    <repo>https://github.com/dengage-tech/dengage-cordova-sdk</repo>
+
+    <dependency id="cordova-plugin-dengage"/>
+
+    <platform name="android">
+        <!-- Keep equal to ANDROID_DENGAGE_SDK of cordova-plugin-dengage -->
+        <preference name="ANDROID_DENGAGE_GEOFENCE_SDK" default="6.0.106"/>
+        <framework src="com.github.dengage-tech.dengage-android-sdk:sdk-geofence:$ANDROID_DENGAGE_GEOFENCE_SDK"/>
+    </platform>
+
+    <platform name="ios">
+        <podspec>
+            <config>
+                <source url="https://cdn.cocoapods.org/"/>
+            </config>
+            <pods>
+                <pod name="DengageGeofence" git="https://github.com/dengage-tech/dengage-ios-sdk.git" tag="5.109"/>
+            </pods>
+        </podspec>
+    </platform>
+</plugin>

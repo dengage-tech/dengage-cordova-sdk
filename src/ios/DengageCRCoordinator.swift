@@ -17,32 +17,32 @@ public class DengageCRCoordinator: NSObject {
         appGroupsKey: NSString,
         launchOptions: NSDictionary?,
         application: UIApplication,
-        askNotificationPermission: DarwinBoolean,
-        enableGeoFence: DarwinBoolean,
-        disableOpenURL: DarwinBoolean,
-        badgeCountReset: DarwinBoolean,
-        logVisible: DarwinBoolean
+        askNotificationPermission: Bool,
+        enableGeoFence: Bool,
+        disableOpenURL: Bool,
+        badgeCountReset: Bool,
+        logVisible: Bool
     ) {
         let options = DengageOptions(
-            disableOpenURL: disableOpenURL.boolValue,
-            badgeCountReset: badgeCountReset.boolValue,
+            disableOpenURL: disableOpenURL,
+            badgeCountReset: badgeCountReset,
             disableRegisterForRemoteNotifications: false,
             appGroupsKey: appGroupsKey as String
         )
         let opts = launchOptions as? [UIApplication.LaunchOptionsKey: Any] ?? [:]
         Dengage.start(apiKey: key as String, application: application, launchOptions: opts, dengageOptions: options)
         Dengage.setIntegrationKey(key: key as String)
-        if askNotificationPermission.boolValue {
+        if askNotificationPermission {
             Dengage.promptForPushNotifications()
         }
         
 #if canImport(DengageGeofence)
-        if enableGeoFence.boolValue {
+        if enableGeoFence {
             DengageGeofence.startGeofence()
         }
 #endif
         
-        Dengage.setLog(isVisible: logVisible.boolValue)
+        Dengage.setLog(isVisible: logVisible)
         Dengage.setHybridAppEnvironment()
     }
     

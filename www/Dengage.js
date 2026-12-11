@@ -237,6 +237,22 @@ var DengageCR = {
         exec(success, error, 'DengageCR', 'setFirebaseIntegrationKey', [key])
     },
 
+    removeInAppMessageDisplay: function (success, error) {
+        exec(success, error, 'DengageCR', 'removeInAppMessageDisplay', [])
+    },
+
+    getInboxChannelMessages: function (limit, success, error) {
+        exec(success, error, 'DengageCR', 'getInboxChannelMessages', [limit])
+    },
+
+    sendInboxChannelEvents: function (events, success, error) {
+        exec(success, error, 'DengageCR', 'sendInboxChannelEvents', [events])
+    },
+
+    setLocationPermission: function (status, success, error) {
+        exec(success, error, 'DengageCR', 'setLocationPermission', [status])
+    },
+
     handleNotificationActionBlock: function (success, error) {
         exec(success, error, 'DengageCR', 'handleNotificationActionBlock', [])
     },

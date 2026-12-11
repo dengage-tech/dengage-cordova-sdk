@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin id="cordova-plugin-dengage-hms" version="1.1.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
+    <name>Dengage HMS</name>
+    <description>Adds Huawei Mobile Services push support to cordova-plugin-dengage (Android only). Install it only if you target Huawei devices.</description>
+    <repo>https://github.com/dengage-tech/dengage-cordova-sdk</repo>
+
+    <dependency id="cordova-plugin-dengage"/>
+
+    <platform name="android">
+        <!-- Keep equal to ANDROID_DENGAGE_SDK of cordova-plugin-dengage -->
+        <preference name="ANDROID_DENGAGE_HMS_SDK" default="6.0.106"/>
+        <framework src="com.github.dengage-tech.dengage-android-sdk:sdk-hms:$ANDROID_DENGAGE_HMS_SDK"/>
+    </platform>
+</plugin>

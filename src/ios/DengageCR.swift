@@ -11,6 +11,21 @@ public class DengageCR : CDVPlugin {
     private var inlineOverlayView: DengageInlineOverlayView?
     private var appStoryOverlayView: DengageAppStoryOverlayView?
 
+    /// Cordova plugin methods run on the WebView thread. Event APIs should not.
+    private func runEvent(_ command: CDVInvokedUrlCommand, _ work: @escaping () throws -> Void) {
+        self.commandDelegate.run(inBackground: { [weak self] in
+            guard let self = self else { return }
+            do {
+                try work()
+                let pluginResult = CDVPluginResult(status: CDVCommandStatus_OK)
+                self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+            } catch {
+                let pluginResult = CDVPluginResult(status: CDVCommandStatus_ERROR)
+                self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+            }
+        })
+    }
+
     @objc
     func promptForPushNotifications(_ command: CDVInvokedUrlCommand) {
         Dengage.promptForPushNotifications()
@@ -41,7 +56,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setContactKey(_ command: CDVInvokedUrlCommand) {
-        let contactKey: String = command.argument(at: 0) as! String? ?? ""
+        let contactKey: String = stringArg(command, 0)
 
         Dengage.setContactKey(contactKey: contactKey)
 
@@ -52,7 +67,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setLogStatus(_ command: CDVInvokedUrlCommand) {
-        let isVisible = command.argument(at: 0) as! Bool ?? false
+        let isVisible = boolArg(command, 0)
 
         Dengage.setLogStatus(isVisible: isVisible)
 
@@ -63,7 +78,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setMobilePushToken(_ command: CDVInvokedUrlCommand) {
-        let token: String = command.argument(at: 0) as! String ?? ""
+        let token: String = stringArg(command, 0)
 
         Dengage.setToken(token: token)
 
@@ -92,200 +107,90 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func pageView (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.pageView(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.pageView(parameters: data)
         }
     }
 
     @objc
     func addToCart (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.addToCart(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.addToCart(parameters: data)
         }
     }
 
     @objc
     func removeFromCart (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.removeFromCart(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.removeFromCart(parameters: data)
         }
     }
 
     @objc
     func viewCart (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.viewCart(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.viewCart(parameters: data)
         }
     }
 
     @objc
     func beginCheckout (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.beginCheckout(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.beginCheckout(parameters: data)
         }
     }
 
     @objc
     func placeOrder (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.order(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.order(parameters: data)
         }
     }
 
     @objc
     func cancelOrder (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.cancelOrder(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.cancelOrder(parameters: data)
         }
     }
 
     @objc
     func addToWishList (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.addToWithList(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.addToWithList(parameters: data)
         }
     }
 
     @objc
     func removeFromWishList (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.removeFromWithList(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.removeFromWithList(parameters: data)
         }
     }
 
     @objc
     func search (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let data: NSDictionary = command.argument(at: 0) as! NSDictionary
-
-            try Dengage.search(parameters: data as! [String:Any])
-
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let data = try self.objectArg(command, 0)
+            try Dengage.search(parameters: data)
         }
     }
 
     @objc
     func sendDeviceEvent (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let tableName: String = command.argument(at: 0) as! String
-            let withData: NSDictionary = command.argument(at: 1) as! NSDictionary
-
-            try Dengage.sendCustomEvent(eventTable: tableName as String, parameters: withData as! [String:Any])
-     
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let tableName: String = self.stringArg(command, 0)
+            let withData = try self.objectArg(command, 1)
+            try Dengage.sendCustomEvent(eventTable: tableName as String, parameters: withData)
         }
     }
 
@@ -360,7 +265,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func deleteInboxMessage (_ command: CDVInvokedUrlCommand) -> Void {
-        let id: String = command.argument(at: 0) as! String
+        let id: String = stringArg(command, 0)
 
 
         Dengage.deleteInboxMessage(with: id as String) { (result) in
@@ -381,7 +286,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setInboxMessageAsClicked (_ command: CDVInvokedUrlCommand) -> Void {
-        let id: String = command.argument(at: 0) as! String
+        let id: String = stringArg(command, 0)
 
 
         Dengage.setInboxMessageAsClicked(with: id as String) { (result) in
@@ -470,7 +375,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setNavigationWithName (_ command: CDVInvokedUrlCommand) -> Void {
-        let screenName: String = command.argument(at: 0) as! String? ?? ""
+        let screenName: String = stringArg(command, 0)
 
         if (screenName == "") {
             Dengage.setNavigation()
@@ -552,17 +457,20 @@ public class DengageCR : CDVPlugin {
     }
     @objc
     func setTags(_ command: CDVInvokedUrlCommand) -> Void {
-        let data = command.argument(at: 0) as! [NSDictionary]
-
+        guard let data = jsonValue(command, 0) as? [[String: Any]] else {
+            sendError(command, "tags must be an array")
+            return
+        }
 
         var tags: [TagItem] = []
         for tag in data {
+            guard let tagName = tag["tagName"] as? String, let tagValue = tag["tagValue"] as? String else { continue }
             let tagItem:TagItem = TagItem.init(
-                tagName: tag["tagName"] as! String,
-                tagValue: tag["tagValue"] as! String,
-                changeTime: tag["changeTime"] as! Date?,
-                removeTime: tag["removeTime"] as! Date?,
-                changeValue: tag["changeValue"] as! String?
+                tagName: tagName,
+                tagValue: tagValue,
+                changeTime: tag["changeTime"] as? Date,
+                removeTime: tag["removeTime"] as? Date,
+                changeValue: tag["changeValue"] as? String
             )
             tags.append(tagItem)
         }
@@ -579,7 +487,7 @@ public class DengageCR : CDVPlugin {
     
     @objc
       func setCategoryPath(_ command: CDVInvokedUrlCommand) {
-          let path: String = command.argument(at: 0) as! String? ?? ""
+          let path: String = stringArg(command, 0)
 
           Dengage.setCategory(path: path as String)
           
@@ -591,7 +499,7 @@ public class DengageCR : CDVPlugin {
       
     @objc
       func setCartItemCount(_ command: CDVInvokedUrlCommand) {
-          let count: String = command.argument(at: 0) as! String? ?? ""
+          let count: String = stringArg(command, 0)
 
           Dengage.setCart(itemCount: count as String)
           
@@ -603,7 +511,7 @@ public class DengageCR : CDVPlugin {
       
     @objc
       func setCartAmount(_ command: CDVInvokedUrlCommand) {
-          let amount: String = command.argument(at: 0) as! String? ?? ""
+          let amount: String = stringArg(command, 0)
 
           Dengage.setCart(amount: amount as String)
           
@@ -615,7 +523,7 @@ public class DengageCR : CDVPlugin {
       
     @objc
       func setState(_ command: CDVInvokedUrlCommand) {
-          let state: String = command.argument(at: 0) as! String? ?? ""
+          let state: String = stringArg(command, 0)
 
           Dengage.setState(name: state as String)
           
@@ -627,7 +535,7 @@ public class DengageCR : CDVPlugin {
       
     @objc
       func setCity(_ command: CDVInvokedUrlCommand) {
-          let city: String = command.argument(at: 0) as! String? ?? ""
+          let city: String = stringArg(command, 0)
 
           Dengage.setCity(name: city as String)
           
@@ -640,17 +548,17 @@ public class DengageCR : CDVPlugin {
     @objc
       func showRealTimeInApp (_ command: CDVInvokedUrlCommand) -> Void {
           do {
-              let screenName: String = command.argument(at: 0) as! String
-              let withData: NSDictionary = command.argument(at: 1) as! NSDictionary
+              let screenName = stringArg(command, 0)
+              let withData = try objectArg(command, 1)
 
-              Dengage.showRealTimeInApp(screenName: screenName as String , params: withData as? Dictionary<String, String> )
+              Dengage.showRealTimeInApp(screenName: screenName as String , params: withData.compactMapValues { $0 as? String })
               
               let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
 
               self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
 
           } catch {
-              print("Unexpected search error: \(error)")
+              sendError(command, error.localizedDescription)
           }
       }
 
@@ -789,7 +697,7 @@ public class DengageCR : CDVPlugin {
     
     @objc
         func setPartnerDeviceId(_ command: CDVInvokedUrlCommand) {
-            let adid: String = command.argument(at: 0) as! String
+            let adid: String = stringArg(command, 0)
           
             Dengage.setPartnerDeviceId(adid: adid as String)
             
@@ -801,7 +709,7 @@ public class DengageCR : CDVPlugin {
 
           @objc
         func setInAppLinkConfiguration(_ command: CDVInvokedUrlCommand) {
-            let deeplink: String = command.argument(at: 0) as! String? ?? ""
+            let deeplink: String = stringArg(command, 0)
 
 
             Dengage.inAppLinkConfiguration(deeplink: deeplink as String)
@@ -844,27 +752,16 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func sendCustomEvent (_ command: CDVInvokedUrlCommand) -> Void {
-        do {
-            let eventTable: String = command.argument(at: 0) as! String
-            let key: String = command.argument(at: 1) as! String
-            let withParameters: NSDictionary = command.argument(at: 2) as! NSDictionary
-
-            try Dengage.sendCustomEvent(eventTable: eventTable as String, parameters: withParameters as! [String:Any])
-     
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
-
-        } catch {
-            let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR)
-
-            self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
+        runEvent(command) {
+            let eventTable: String = self.stringArg(command, 0)
+            let withParameters = try self.objectArg(command, 2)
+            try Dengage.sendCustomEvent(eventTable: eventTable as String, parameters: withParameters)
         }
     }
 
     @objc
     func setCart (_ command: CDVInvokedUrlCommand) -> Void {
-        guard let cart = command.argument(at: 0) as? NSDictionary,
+        guard let cart = jsonValue(command, 0) as? [String: Any],
               let items = cart["items"] as? [[String: Any]] else {
             let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_ERROR, messageAs: "Cart items not found")
             self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
@@ -980,8 +877,8 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setInAppDeviceInfo (_ command: CDVInvokedUrlCommand) -> Void {
-        let key: String = command.argument(at: 0) as! String
-        let value: String = command.argument(at: 1) as! String
+        let key: String = stringArg(command, 0)
+        let value: String = stringArg(command, 1)
         
         Dengage.setInAppDeviceInfo(key: key, value: value)
         
@@ -1046,7 +943,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setDeviceId (_ command: CDVInvokedUrlCommand) -> Void {
-        let deviceId: String = command.argument(at: 0) as! String
+        let deviceId: String = stringArg(command, 0)
         Dengage.setDeviceId(applicationIdentifier: deviceId)
         
         let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
@@ -1055,7 +952,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setLanguage (_ command: CDVInvokedUrlCommand) -> Void {
-        let language: String = command.argument(at: 0) as! String
+        let language: String = stringArg(command, 0)
         Dengage.setLanguage(language: language)
         
         let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
@@ -1064,7 +961,7 @@ public class DengageCR : CDVPlugin {
 
     @objc
     func setDevelopmentStatus (_ command: CDVInvokedUrlCommand) -> Void {
-        let isDebug: Bool = command.argument(at: 0) as! Bool
+        let isDebug: Bool = boolArg(command, 0)
         Dengage.setDevelopmentStatus(isDebug: isDebug)
         
         let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
@@ -1166,5 +1063,131 @@ public class DengageCR : CDVPlugin {
         let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK)
         self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
     }
-}
 
+    @objc
+    func removeInAppMessageDisplay(_ command: CDVInvokedUrlCommand) {
+        Dengage.removeInAppMessageDisplay()
+        sendOk(command)
+    }
+
+    @objc
+    func setLocationPermission(_ command: CDVInvokedUrlCommand) {
+        Dengage.setLocationPermission(status: command.argument(at: 0) as? String ?? "")
+        sendOk(command)
+    }
+
+    @objc
+    func getInboxChannelMessages(_ command: CDVInvokedUrlCommand) {
+        let limit = command.argument(at: 0) as? Int ?? 20
+        Dengage.getInboxChannelMessages(limit: limit) { result in
+            do {
+                let messages = try result.get().map { message -> [String: Any] in
+                    let buttons: [[String: Any]] = (message.data.ctaButtons ?? []).map { cta in
+                        let button: [String: Any?] = [
+                            "buttonId": cta.buttonId,
+                            "label": cta.label,
+                            "iosDeeplink": cta.iosDeeplink,
+                            "androidDeeplink": cta.androidDeeplink,
+                            "webUrl": cta.webUrl
+                        ]
+                        return button.compactMapValues { $0 }
+                    }
+                    let data: [String: Any?] = [
+                        "title": message.data.title,
+                        "message": message.data.message,
+                        "imageUrl": message.data.imageUrl,
+                        "isPinned": message.data.isPinned,
+                        "receiveDate": message.data.receiveDate,
+                        "messageDetails": message.data.messageDetails,
+                        "ctaButtons": buttons
+                    ]
+                    return [
+                        "id": message.id,
+                        "isRead": message.isRead,
+                        "priority": message.priority,
+                        "isDeleted": message.isDeleted,
+                        "data": data.compactMapValues { $0 }
+                    ]
+                }
+                let json = try JSONSerialization.data(withJSONObject: messages)
+                self.commandDelegate.send(
+                    CDVPluginResult(status: CDVCommandStatus_OK, messageAs: String(data: json, encoding: .utf8) ?? "[]"),
+                    callbackId: command.callbackId)
+            } catch {
+                self.sendError(command, error.localizedDescription)
+            }
+        }
+    }
+
+    @objc
+    func sendInboxChannelEvents(_ command: CDVInvokedUrlCommand) {
+        var events = [DengageInboxChannelEvent]()
+        for item in command.argument(at: 0) as? [[String: Any]] ?? [] {
+            guard let code = item["eventType"] as? String,
+                  let type = DengageInboxChannelEventType(rawValue: code),
+                  let messageId = item["messageId"] as? String else {
+                sendError(command, "eventType (IM, OP, CL, DT) and messageId are required")
+                return
+            }
+            events.append(DengageInboxChannelEvent(eventType: type,
+                                                   messageId: messageId,
+                                                   messageDetails: item["messageDetails"] as? String))
+        }
+        if events.isEmpty {
+            sendOk(command)
+            return
+        }
+        Dengage.sendInboxChannelEvents(events) { result in
+            switch result {
+            case .success: self.sendOk(command)
+            case .failure(let error): self.sendError(command, error.localizedDescription)
+            }
+        }
+    }
+
+    private func sendOk(_ command: CDVInvokedUrlCommand) {
+        commandDelegate.send(CDVPluginResult(status: CDVCommandStatus_OK), callbackId: command.callbackId)
+    }
+
+    private func sendError(_ command: CDVInvokedUrlCommand, _ message: String) {
+        commandDelegate.send(CDVPluginResult(status: CDVCommandStatus_ERROR, messageAs: message), callbackId: command.callbackId)
+    }
+
+    // Android-only APIs: answer on iOS too, so JavaScript callbacks never hang.
+    @objc
+    func onMessageReceived(_ command: CDVInvokedUrlCommand) {
+        sendError(command, "onMessageReceived is Android only")
+    }
+
+    @objc
+    func setFirebaseIntegrationKey(_ command: CDVInvokedUrlCommand) {
+        sendError(command, "setFirebaseIntegrationKey is Android only")
+    }
+
+    // MARK: - Arguments. JavaScript may pass objects or JSON strings (Android accepts both).
+
+    private func jsonValue(_ command: CDVInvokedUrlCommand, _ index: UInt) -> Any? {
+        let value = command.argument(at: index)
+        guard let text = value as? String, let data = text.data(using: .utf8) else { return value }
+        return try? JSONSerialization.jsonObject(with: data)
+    }
+
+    private func objectArg(_ command: CDVInvokedUrlCommand, _ index: UInt) throws -> [String: Any] {
+        guard let object = jsonValue(command, index) as? [String: Any] else {
+            throw NSError(domain: "DengageCR", code: 1, userInfo: [NSLocalizedDescriptionKey: "argument \(index) must be an object"])
+        }
+        return object
+    }
+
+    private func stringArg(_ command: CDVInvokedUrlCommand, _ index: UInt) -> String {
+        let value = command.argument(at: index)
+        if let text = value as? String { return text }
+        return (value as? NSNumber)?.stringValue ?? ""
+    }
+
+    private func boolArg(_ command: CDVInvokedUrlCommand, _ index: UInt) -> Bool {
+        let value = command.argument(at: index)
+        if let text = value as? String { return text.lowercased() == "true" }
+        return (value as? NSNumber)?.boolValue ?? false
+    }
+}
