@@ -1,6 +1,6 @@
 # Dengage Cordova SDK — Comprehensive Integration Guide
 
-This guide analyzes the entire plugin, its native bindings, and the sample `dengage-cordova-example` project so even someone new to Dengage can integrate it step by step.
+This guide analyzes the entire plugin, its native bindings, and the sample `dengage-cordova-sdk-sample` project so even someone new to Dengage can integrate it step by step.
 
 ## 1. Repository anatomy (what you are reading)
 
@@ -11,14 +11,15 @@ This guide analyzes the entire plugin, its native bindings, and the sample `deng
 | `src/android/` | Native bridge for Android: `DengageCR.java` (Cordova plugin), `DengageCRCoordinator.java` (SDK init + lifecycle watchers), `InAppInlineHostView.java`, `StoriesListHostView.java`. |
 | `src/ios/` | Native bridge for iOS: `DengageCR.swift` (Js-to-native proxy), `DengageCRCoordinator.swift`, and overlay views (`DengageInlineOverlayView`, `DengageAppStoryOverlayView`). |
 | `www/` (in the plugin) | Exposed JS. |
-| `dengage-cordova-example/` | Opinionated working Cordova app showing how to initialize the SDK (`www/js/dengage-init.js`), hook navigation, and exercise every feature. |
-| `USAGE_GUIDE.md` | Quick-start snippets that you can copy into your app. |
+| `dengage-cordova-sdk-sample/` | Opinionated working Cordova app showing how to initialize the SDK (`www/js/dengage-init.js`), hook navigation, and exercise every feature. |
+| `scripts/ios_geofence.js` | Adds or removes the iOS geofence pod based on `INSTALL_DENGAGE_GEOFENCE`. |
+| `hms/` | Optional Huawei push plugin. |
 
 ## 1.1 SDK versions
 
 | Component | Version |
 | --- | --- |
-| Cordova plugin (`cordova-plugin-dengage`) | `1.0.27` |
+| Cordova plugin (`cordova-plugin-dengage`) | `1.1.0` |
 | Android Dengage SDK | `6.0.106` |
 | iOS Dengage SDK (CocoaPods) | git tag `5.109` |
 
@@ -36,21 +37,36 @@ pod 'Dengage', :git => 'https://github.com/dengage-tech/dengage-ios-sdk.git', :t
 
 After changing it, run `pod install` inside `platforms/ios`.
 
-### Geofence (optional plugin)
-
-Geofence is not part of the core plugin. Install the companion plugin only if you need it:
-
-```bash
-cordova plugin add <path-to-this-repo>/geofence
-```
-
-Remove it with `cordova plugin remove cordova-plugin-dengage-geofence`. After that, pass `enableGeoFence: true` to `setupDengage`, or call `requestLocationPermissions` and `startGeofence` from JavaScript.
-
-The iOS SDK needs a deployment target of 13.0 or later. Set it in your app `config.xml`:
+The iOS SDK needs a deployment target of 13.0 or later. Set it in your app `config.xml`, with or without geofence:
 
 ```xml
 <preference name="deployment-target" value="13.0" />
 ```
+
+### Geofence (optional, off by default)
+
+Geofence is part of the plugin. Turn it on in your app `config.xml`:
+
+```xml
+<preference name="INSTALL_DENGAGE_GEOFENCE" value="true" />
+```
+
+Then run `cordova prepare`. On Android this adds `sdk-geofence`; on iOS it adds the `DengageGeofence` pod and runs `pod install`. After that, pass `enableGeoFence: true` to `setupDengage`, or call `requestLocationPermissions` and `startGeofence` from JavaScript.
+
+iOS also needs location usage texts, or the permission dialog is not shown:
+
+```xml
+<platform name="ios">
+    <edit-config file="*-Info.plist" mode="merge" target="NSLocationWhenInUseUsageDescription">
+        <string>We use your location to send nearby offers.</string>
+    </edit-config>
+    <edit-config file="*-Info.plist" mode="merge" target="NSLocationAlwaysAndWhenInUseUsageDescription">
+        <string>We use your location to send nearby offers.</string>
+    </edit-config>
+</platform>
+```
+
+To turn geofence off, set the preference to `false` (or remove it) and run `cordova prepare` again. Building only from Xcode does not apply the change.
 
 ## 2. Getting ready
 
@@ -87,7 +103,7 @@ It should report `cordova-plugin-dengage`.
 | `den_push_api_url` | `https://push.dengage.com` | Push notification endpoint. |
 | `den_device_id_api_url` | `https://device.dengage.com` | Device identity endpoint used for contact tracking. |
 | `den_in_app_api_url` | `https://inapp.dengage.com` (add manually if required) | In-app message rendering endpoint. |
-| `den_geofence_api_url` | `https://geofence.dengage.com` (add with geofence module) | Geofence triggers. |
+| `den_geofence_api_url` | `https://geofence.dengage.com` (only with geofence) | Geofence triggers. |
 | `fetch_real_time_in_app_api_url` | `https://realtime.dengage.com` (if provided) | Real-time in-app polling. |
 
 If your team already has datacenter URLs from the Dengage dashboard, merge them into `config.xml` (Android `<config-file>` pointing at `AndroidManifest.xml` and iOS `<edit-config>` to the `*-Info.plist`).
@@ -135,12 +151,12 @@ Cordova merges these entries during `cordova prepare`, so you don’t edit the g
 
 > **iOS:** the native SDK stops the app at launch if a required URL key such as `DengageApiUrl` is missing from `Info.plist`.
 
-### Optional plugins
+### What to install
 
 | Client needs | Install |
 |---|---|
 | Push, in-app, inbox, events | `cordova-plugin-dengage` only |
-| Geofence | also `cordova plugin add <path-to-this-repo>/geofence` |
+| Geofence | `INSTALL_DENGAGE_GEOFENCE` = `true` in `config.xml` |
 | Huawei push | also `cordova plugin add <path-to-this-repo>/hms` |
 
 For Huawei, add `agconnect-services.json` and the AGConnect Gradle plugin, then pass `new com.dengage.hms.DengageHmsManager()` and your Huawei integration key to `setupDengage` in your `Application` class. Huawei geofence is not available yet.
@@ -193,7 +209,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
      * `Dengage.INSTANCE.init(…)` is invoked (falling back to Kotlin-style defaults).
      * Logging and `developmentStatus` are applied.
      * `inAppLinkConfiguration("www.chaitanyamunje.com")` is registered here, but you can override it via JS `setInAppLinkConfiguration`.
-     * If `enableGeoFence` is true, it tries to load `com.dengage.geofence.DengageGeofence.startGeofence()` via reflection (requires the geofence plugin so `sdk-geofence` is on the classpath).
+     * If `enableGeoFence` is true, it tries to load `com.dengage.geofence.DengageGeofence.startGeofence()` via reflection (requires `INSTALL_DENGAGE_GEOFENCE=true` so `sdk-geofence` is on the classpath).
 
 3. **In-app / stories host views**
    - `DengageCR.java` keeps singletons (`inlineHostView`, `storyHostView`). When JS calls `showInAppInline` or `showAppStory`, it:
@@ -203,11 +219,11 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
      * Each host view sets `hasRendered` so the same container is not re-used until `hideInAppInline` / `hideAppStory` removes it from the view hierarchy.
 
 4. **Geofence and permissions**
-   - Geofence is **off by default**. First install the geofence plugin, then set `enableGeoFence` to `true` in `setupDengage`. The coordinator loads `com.dengage.geofence.DengageGeofence.startGeofence()` via reflection; if the JAR is missing, you will see a warning in Logcat.
+   - Geofence is **off by default**. First set `INSTALL_DENGAGE_GEOFENCE` to `true` in `config.xml`, then set `enableGeoFence` to `true` in `setupDengage`. The coordinator loads `com.dengage.geofence.DengageGeofence.startGeofence()` via reflection; if the JAR is missing, you will see a warning in Logcat.
    - From JavaScript you can call `DengageCR.requestLocationPermissions(success, error)` to prompt Android 13+ runtime notification permission (and location if required).
 
 5. **Huawei (optional)**
-   - Install the `hms` plugin and set up `agconnect-services.json` + `com.huawei.agconnect` plugin as described in `USAGE_GUIDE.md`.
+   - Android only. Install the `hms` plugin and set up `agconnect-services.json` + `com.huawei.agconnect` plugin.
    - Pass `DengageHmsManager` (implements `IDengageHmsManager`) and your Huawei integration key into `setupDengage`. The coordinator forwards it to `Dengage.INSTANCE.init`.
 
 ## 6. iOS integration (native steps)
@@ -227,7 +243,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
          launchOptions: launchOptions as NSDictionary?,
          application: application,
          askNotificationPermission: true,           // prompt user automatically
-         enableGeoFence: false,                     // requires the geofence plugin
+         enableGeoFence: false,                     // requires INSTALL_DENGAGE_GEOFENCE=true
          disableOpenURL: false,
          badgeCountReset: true,
          logVisible: true
@@ -246,7 +262,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
 
 ## 7. JavaScript runtime & API catalog (`www/Dengage.js`)
 
-- Wait for `deviceready` before calling Dengage APIs (see `dengage-cordova-example/www/js/index.js`). Cordova’s bridge relies on native modules being initialized first.
+- Wait for `deviceready` before calling Dengage APIs (see `dengage-cordova-sdk-sample/www/js/index.js`). Cordova’s bridge relies on native modules being initialized first.
 - Always provide both `success` and `error` callbacks; the native calls are asynchronous and nursing the callbacks lets you display logs, update UI, or surface problems.
 
 ### 7.1 Identity and device helpers
@@ -292,10 +308,10 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
 
 ### 7.6 Location & geofence
 
-- Geofence ships as the optional `cordova-plugin-dengage-geofence` plugin (`geofence/` folder). Install it, then pass `enableGeoFence: true` to `setupDengage`.
-- On Android the coordinator uses reflection to call `DengageGeofence.startGeofence()` when the `sdk-geofence` artifact is present. On iOS the same flag starts geofence when the geofence plugin is installed.
+- Geofence is off by default. Set `INSTALL_DENGAGE_GEOFENCE` to `true` in `config.xml`, then pass `enableGeoFence: true` to `setupDengage`.
+- On Android the coordinator uses reflection to call `DengageGeofence.startGeofence()` when the `sdk-geofence` artifact is present. On iOS the same flag starts geofence when the preference is `true`.
 - `requestLocationPermissions()` pops up the run-time permission dialog (needed on Android 13+ when background location is required by geofence campaigns). You can also call `startGeofence` / `stopGeofence` from JS after permissions are granted.
-- After permissions are granted, Dengage can trigger geofence campaigns from the native SDK; no extra JavaScript is required beyond installing the module and enabling it at init (or via `startGeofence`).
+- After permissions are granted, Dengage can trigger geofence campaigns from the native SDK; no extra JavaScript is required beyond setting the preference and enabling it at init (or via `startGeofence`).
 
 ### 7.7 Custom payload handling
 
@@ -304,7 +320,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
 
 ### 7.8 Function-by-function reference
 
-Each of the functions exposed by `www/Dengage.js` proxies to `cordova.exec`. Call patterns usually look like `DengageCR.method(args, success, error)`. The examples below align with the screens inside `dengage-cordova-example/www/js/screens/` so you can cross-reference them inside the sample app; copy the snippet that matches your use case and adjust the payload for your own data.
+Each of the functions exposed by `www/Dengage.js` proxies to `cordova.exec`. Call patterns usually look like `DengageCR.method(args, success, error)`. The examples below align with the screens inside `dengage-cordova-sdk-sample/www/js/screens/` so you can cross-reference them inside the sample app; copy the snippet that matches your use case and adjust the payload for your own data.
 
 #### getInboxChannelMessages(limit, success, error)
 Fetches Inbox Channel messages (`limit` 1-100). `success` receives a JSON string: `[{id, isRead, priority, isDeleted, data: {title, message, imageUrl, isPinned, receiveDate, messageDetails, ctaButtons}}]`.
@@ -861,9 +877,9 @@ The example `screens/inbox-messages.js` shows how to populate a list, delete ent
 
 ## 11. Geofence & location triggers
 
-- Geofence is **not** part of the core plugin.
-  1. Run `cordova plugin add <path-to-this-repo>/geofence`.
-  2. On iOS make sure the deployment target is 13.0 or later.
+- Geofence is off by default.
+  1. Set `<preference name="INSTALL_DENGAGE_GEOFENCE" value="true" />` in `config.xml`.
+  2. Run `cordova prepare`.
   3. Pass `enableGeoFence: true` in `setupDengage` (and/or call `DengageCR.startGeofence` from JS).
 - The Android coordinator loads `com.dengage.geofence.DengageGeofence.startGeofence()` via reflection when the artifact is present.
 - Use `DengageCR.requestLocationPermissions` for the runtime permission prompt when your app uses location-based campaigns.
@@ -877,7 +893,7 @@ The example `screens/inbox-messages.js` shows how to populate a list, delete ent
 - Call `registerInAppLinkReceiver()` to let the plugin listen for native deep link callbacks. When a push/in-app message opens a URL, the payload is forwarded to JS so you can navigate inside the WebView.
 - `setNavigationWithNameAndData(screenName, data, ...)` is helpful when your nav system needs extra context (the example uses it to tell Dengage which product the user is viewing).
 
-## 13. Example app breakdown (`dengage-cordova-example`)
+## 13. Example app breakdown (`dengage-cordova-sdk-sample`)
 
 | Feature | Files & notes |
 | --- | --- |
@@ -896,7 +912,7 @@ The example `screens/inbox-messages.js` shows how to populate a list, delete ent
 
 ### Running the sample project
 
-1. Install dependencies inside the example: `cd ../dengage-cordova-example && npm install`.
+1. Install dependencies inside the example: `cd ../dengage-cordova-sdk-sample && npm install`.
 2. Add platforms if needed: `cordova platform add android` / `cordova platform add ios`.
 3. Build & run: `cordova run android` or `cordova run ios`. The example already includes `config.xml`, `platforms/`, and plugin wiring so you can even open it directly in Android Studio/Xcode.
 

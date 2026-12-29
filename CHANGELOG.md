@@ -2,10 +2,6 @@
 
 ## [1.1.0]
 
-### Breaking
-
-- `INSTALL_DENGAGE_GEOFENCE` and the `after_prepare` hook are removed. Geofence is now a separate plugin: remove the preference from `config.xml` and run `cordova plugin add <path-to-this-repo>/geofence`
-
 ### Updates
 
 - Android Dengage SDK `6.0.95` -> `6.0.106`, `firebase-messaging` `23.3.1` -> `23.4.1`
@@ -13,6 +9,7 @@
 - CocoaPods specs now come from the CDN instead of cloning the multi-GB `CocoaPods/Specs` git repository
 - The Android SDK version is declared only in `plugin.xml`, so overriding `ANDROID_DENGAGE_SDK` now works
 - New optional `cordova-plugin-dengage-hms` (`hms/` folder) for Huawei push
+- `INSTALL_DENGAGE_GEOFENCE` now also works on iOS with `cordova prepare` for all platforms, and runs `pod install` itself
 
 ### Fixes
 

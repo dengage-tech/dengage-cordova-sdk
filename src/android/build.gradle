@@ -6,3 +6,11 @@ allprojects {
          maven { url 'https://developer.huawei.com/repo/' }
     }
 }
+
+// Off by default; set <preference name="INSTALL_DENGAGE_GEOFENCE" value="true" /> in config.xml
+dependencies {
+    if (cdvHelpers.getConfigPreference('INSTALL_DENGAGE_GEOFENCE', 'false').toBoolean()) {
+        def version = cdvHelpers.getConfigPreference('DengageSdkVersion', '6.0.106')
+        implementation "com.github.dengage-tech.dengage-android-sdk:sdk-geofence:${version}"
+    }
+}

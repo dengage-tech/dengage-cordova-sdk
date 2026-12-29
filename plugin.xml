@@ -8,6 +8,8 @@
     <js-module name="DengageCR" src="www/Dengage.js">
         <clobbers target="DengageCR"/>
     </js-module>
+    <!-- iOS only. Kept outside <platform>: Cordova skips platform hooks when preparing several platforms at once -->
+    <hook type="after_prepare" src="scripts/ios_geofence.js"/>
     <platform name="android">
         <config-file parent="/*" target="res/xml/config.xml">
             <feature name="DengageCR">
@@ -17,6 +19,10 @@
             <preference name="AndroidXEnabled" value="true"/>
         </config-file>
         <config-file parent="/*" target="AndroidManifest.xml"/>
+        <!-- Lets src/android/build.gradle use the same version for sdk-geofence -->
+        <config-file parent="/*" target="res/xml/config.xml">
+            <preference name="DengageSdkVersion" value="$ANDROID_DENGAGE_SDK"/>
+        </config-file>
         <source-file src="src/android/DengageCR.java" target-dir="src/com/dengage/cordova/dengagecr"/>
         <source-file src="src/android/InAppInlineHostView.java" target-dir="src/com/dengage/cordova/dengagecr"/>
         <source-file src="src/android/StoriesListHostView.java" target-dir="src/com/dengage/cordova/dengagecr"/>
