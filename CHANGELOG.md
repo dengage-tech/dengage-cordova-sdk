@@ -4,11 +4,12 @@
 
 ### Updates
 
-- Android Dengage SDK `6.0.95` -> `6.0.106`, `firebase-messaging` `23.3.1` -> `23.4.1`
+- Android Dengage SDK `6.0.95` -> `6.0.107`, `firebase-messaging` `23.3.1` -> `23.4.1`
+- Works with `cordova-ios` 8 (and 7); the `cordova-plugin-add-swift-support` dependency is removed
 - iOS Dengage SDK git branch `version/5.100` -> tag `5.109`
 - CocoaPods specs now come from the CDN instead of cloning the multi-GB `CocoaPods/Specs` git repository
 - The Android SDK version is declared only in `plugin.xml`, so overriding `ANDROID_DENGAGE_SDK` now works
-- New optional `cordova-plugin-dengage-hms` (`hms/` folder) for Huawei push
+- Huawei push is optional: set `INSTALL_DENGAGE_HMS` to `true` in `config.xml`
 - `INSTALL_DENGAGE_GEOFENCE` now also works on iOS with `cordova prepare` for all platforms, and runs `pod install` itself
 
 ### Fixes

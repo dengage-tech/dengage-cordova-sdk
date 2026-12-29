@@ -7,10 +7,15 @@ allprojects {
     }
 }
 
-// Off by default; set <preference name="INSTALL_DENGAGE_GEOFENCE" value="true" /> in config.xml
+// Optional modules, off by default. Turn on in config.xml:
+//   <preference name="INSTALL_DENGAGE_GEOFENCE" value="true" />
+//   <preference name="INSTALL_DENGAGE_HMS" value="true" />
 dependencies {
+    def version = cdvHelpers.getConfigPreference('DengageSdkVersion', '6.0.107')
     if (cdvHelpers.getConfigPreference('INSTALL_DENGAGE_GEOFENCE', 'false').toBoolean()) {
-        def version = cdvHelpers.getConfigPreference('DengageSdkVersion', '6.0.106')
         implementation "com.github.dengage-tech.dengage-android-sdk:sdk-geofence:${version}"
+    }
+    if (cdvHelpers.getConfigPreference('INSTALL_DENGAGE_HMS', 'false').toBoolean()) {
+        implementation "com.github.dengage-tech.dengage-android-sdk:sdk-hms:${version}"
     }
 }

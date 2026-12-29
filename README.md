@@ -6,27 +6,26 @@ This guide analyzes the entire plugin, its native bindings, and the sample `deng
 
 | Path | Purpose |
 | --- | --- |
-| `plugin.xml` | Cordova wiring: maps `www/Dengage.js` to `DengageCR`, declares Android/iOS source files, and adds Firebase/Dengage dependencies plus the Swift helper plugin. |
+| `plugin.xml` | Cordova wiring: maps `www/Dengage.js` to `DengageCR`, declares Android/iOS source files, and adds Firebase/Dengage dependencies. |
 | `www/Dengage.js` | JavaScript bridge. Every method calls `cordova.exec(success, error, 'DengageCR', action, args)`. The file exposes identity, push, commerce, inbox, in-app, navigation, and configuration helpers. |
 | `src/android/` | Native bridge for Android: `DengageCR.java` (Cordova plugin), `DengageCRCoordinator.java` (SDK init + lifecycle watchers), `InAppInlineHostView.java`, `StoriesListHostView.java`. |
 | `src/ios/` | Native bridge for iOS: `DengageCR.swift` (Js-to-native proxy), `DengageCRCoordinator.swift`, and overlay views (`DengageInlineOverlayView`, `DengageAppStoryOverlayView`). |
 | `www/` (in the plugin) | Exposed JS. |
 | `dengage-cordova-sdk-sample/` | Opinionated working Cordova app showing how to initialize the SDK (`www/js/dengage-init.js`), hook navigation, and exercise every feature. |
 | `scripts/ios_geofence.js` | Adds or removes the iOS geofence pod based on `INSTALL_DENGAGE_GEOFENCE`. |
-| `hms/` | Optional Huawei push plugin. |
 
 ## 1.1 SDK versions
 
 | Component | Version |
 | --- | --- |
 | Cordova plugin (`cordova-plugin-dengage`) | `1.1.0` |
-| Android Dengage SDK | `6.0.106` |
+| Android Dengage SDK | `6.0.107` |
 | iOS Dengage SDK (CocoaPods) | git tag `5.109` |
 
-The Android native SDK version is controlled by the `ANDROID_DENGAGE_SDK` preference in `plugin.xml` (default `6.0.106`). Override it in your app's `config.xml` if needed:
+The Android native SDK version is controlled by the `ANDROID_DENGAGE_SDK` preference in `plugin.xml` (default `6.0.107`). Override it in your app's `config.xml` if needed:
 
 ```xml
-<preference name="ANDROID_DENGAGE_SDK" value="6.0.106" />
+<preference name="ANDROID_DENGAGE_SDK" value="6.0.107" />
 ```
 
 The iOS native SDK is declared in `plugin.xml` as:
@@ -67,6 +66,34 @@ iOS also needs location usage texts, or the permission dialog is not shown:
 ```
 
 To turn geofence off, set the preference to `false` (or remove it) and run `cordova prepare` again. Building only from Xcode does not apply the change.
+
+### Huawei push (optional, off by default, Android only)
+
+1. Turn it on in `config.xml`. This adds `com.github.dengage-tech.dengage-android-sdk:sdk-hms` to the Android build:
+
+   ```xml
+   <preference name="INSTALL_DENGAGE_HMS" value="true" />
+   ```
+
+2. Put `agconnect-services.json` in `platforms/android/app/` and apply the AGConnect Gradle plugin (`com.huawei.agconnect:agcp:1.9.1.300`, plugin id `com.huawei.agconnect`).
+
+3. Declare the messaging service in `config.xml`:
+
+   ```xml
+   <platform name="android">
+       <config-file parent="./application" target="AndroidManifest.xml">
+           <service android:name="com.dengage.hms.HmsMessagingService" android:exported="false">
+               <intent-filter>
+                   <action android:name="com.huawei.push.action.MESSAGING_EVENT" />
+               </intent-filter>
+           </service>
+       </config-file>
+   </platform>
+   ```
+
+4. In your native `setupDengage` call, pass your Huawei integration key, `new com.dengage.hms.DengageHmsManager()` and `DeviceConfigurationPreference.Huawei` (see section 5).
+
+The preference only adds the library; steps 2 to 4 are still needed.
 
 ## 2. Getting ready
 
@@ -157,19 +184,19 @@ Cordova merges these entries during `cordova prepare`, so you don’t edit the g
 |---|---|
 | Push, in-app, inbox, events | `cordova-plugin-dengage` only |
 | Geofence | `INSTALL_DENGAGE_GEOFENCE` = `true` in `config.xml` |
-| Huawei push | also `cordova plugin add <path-to-this-repo>/hms` |
+| Huawei push (Android) | `INSTALL_DENGAGE_HMS` = `true` in `config.xml` |
 
-For Huawei, add `agconnect-services.json` and the AGConnect Gradle plugin, then pass `new com.dengage.hms.DengageHmsManager()` and your Huawei integration key to `setupDengage` in your `Application` class. Huawei geofence is not available yet.
+For Huawei, set `<preference name="INSTALL_DENGAGE_HMS" value="true" />`, add `agconnect-services.json` and the AGConnect Gradle plugin, then pass `new com.dengage.hms.DengageHmsManager()` and your Huawei integration key to `setupDengage` in your `Application` class. Huawei geofence is not available yet.
 
 For geofence triggers while the Android app is closed, declare `android.permission.ACCESS_BACKGROUND_LOCATION` in your app. The SDK no longer adds it, because Play Store reviews its use.
 
 ## 5. Android integration (native + Cordova)
 
-The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by default (see `src/android/build.gradle` and the `ANDROID_DENGAGE_SDK` preference in `plugin.xml`).
+The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.107` by default (see `src/android/build.gradle` and the `ANDROID_DENGAGE_SDK` preference in `plugin.xml`).
 
 1. **Manifest / Gradle prep**
    - Drop `google-services.json` into `platforms/android/app/`.
-   - Apply the Firebase Gradle plugin:
+   - Apply the Firebase Gradle plugin. The simplest way is `<preference name="GradlePluginGoogleServicesEnabled" value="true" />` in `config.xml`; or edit Gradle yourself:
      ```gradle
      // project-level build.gradle
      dependencies { classpath 'com.google.gms:google-services:4.3.15' }
@@ -223,7 +250,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
    - From JavaScript you can call `DengageCR.requestLocationPermissions(success, error)` to prompt Android 13+ runtime notification permission (and location if required).
 
 5. **Huawei (optional)**
-   - Android only. Install the `hms` plugin and set up `agconnect-services.json` + `com.huawei.agconnect` plugin.
+   - Android only. Set `INSTALL_DENGAGE_HMS` to `true` in `config.xml` and set up `agconnect-services.json` + `com.huawei.agconnect` plugin.
    - Pass `DengageHmsManager` (implements `IDengageHmsManager`) and your Huawei integration key into `setupDengage`. The coordinator forwards it to `Dengage.INSTANCE.init`.
 
 ## 6. iOS integration (native steps)
@@ -235,19 +262,31 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
    - In Xcode, enable **Push Notifications** and under **Background Modes** check **Remote notifications**.
 
 3. **AppDelegate wiring**
-   - Import and call `DengageCRCoordinator.staticInstance.setupDengage(...)` from `application(_:didFinishLaunchingWithOptions:)`:
+   - `cordova-ios` 8 (`AppDelegate.swift`): add this method inside the `extension AppDelegate`:
      ```swift
-     DengageCRCoordinator.staticInstance.setupDengage(
-         key: "YOUR_IOS_INTEGRATION_KEY",
-         appGroupsKey: "group.your.app",           // optional
-         launchOptions: launchOptions as NSDictionary?,
-         application: application,
-         askNotificationPermission: true,           // prompt user automatically
-         enableGeoFence: false,                     // requires INSTALL_DENGAGE_GEOFENCE=true
-         disableOpenURL: false,
-         badgeCountReset: true,
-         logVisible: true
-     )
+     open override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+         DengageCRCoordinator.staticInstance.setupDengage(
+             key: "YOUR_IOS_INTEGRATION_KEY",
+             appGroupsKey: "group.your.app",           // pass "" if you have no App Group
+             launchOptions: launchOptions as NSDictionary?,
+             application: application,
+             askNotificationPermission: true,
+             enableGeoFence: false,                     // requires INSTALL_DENGAGE_GEOFENCE=true
+             disableOpenURL: false,
+             badgeCountReset: true,
+             logVisible: true
+         )
+         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+     }
+     ```
+   - `cordova-ios` 7 (`AppDelegate.m`): import the generated Swift header (`<YourAppName>-Swift.h`) and call it in `didFinishLaunchingWithOptions`:
+     ```objc
+     #import "YourAppName-Swift.h"
+
+     [[DengageCRCoordinator staticInstance] setupDengage:@"YOUR_IOS_INTEGRATION_KEY"
+         appGroupsKey:@"" launchOptions:launchOptions application:application
+         askNotificationPermission:YES enableGeoFence:NO disableOpenURL:NO
+         badgeCountReset:YES logVisible:YES];
      ```
    - Forward APNs callbacks:
      * `didRegisterForRemoteNotificationsWithDeviceToken`: call `DengageCRCoordinator.staticInstance.registerForPushToken(deviceToken:)`.
@@ -258,7 +297,7 @@ The plugin pulls in `com.github.dengage-tech.dengage-android-sdk:sdk:6.0.106` by
    - Inline overlays are rendered via `DengageInlineOverlayView` and stories use `DengageAppStoryOverlayView`. The plugin automatically adds them when JS requests inline/story content; you only need to pass `propertyId`, `screenName`, and bounds from the web UI.
 
 5. **Swift version support**
-   - The plugin depends on `cordova-plugin-add-swift-support` and sets `UseSwiftLanguageVersion` to `5`. No manual bridging headers are necessary.
+   - Works with `cordova-ios` 7 and 8. The plugin sets `SwiftVersion` to `5`; `cordova-plugin-add-swift-support` is not needed.
 
 ## 7. JavaScript runtime & API catalog (`www/Dengage.js`)
 

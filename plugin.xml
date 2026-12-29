@@ -19,7 +19,7 @@
             <preference name="AndroidXEnabled" value="true"/>
         </config-file>
         <config-file parent="/*" target="AndroidManifest.xml"/>
-        <!-- Lets src/android/build.gradle use the same version for sdk-geofence -->
+        <!-- Lets src/android/build.gradle use the same version for sdk-geofence and sdk-hms -->
         <config-file parent="/*" target="res/xml/config.xml">
             <preference name="DengageSdkVersion" value="$ANDROID_DENGAGE_SDK"/>
         </config-file>
@@ -31,7 +31,7 @@
         <preference name="ANDROID_FIREBASE_MESSAGING_VERSION" default="23.4.1"/>
         <preference name="ANDROID_FIREBASE_CORE_VERSION" default="21.1.1"/>
         <preference name="ANDROID_FIREBASE_FIREBASE_ANALYTICS" default="18.0.2"/>
-        <preference name="ANDROID_DENGAGE_SDK" default="6.0.106"/>
+        <preference name="ANDROID_DENGAGE_SDK" default="6.0.107"/>
 
         <framework src="src/android/build.gradle" custom="true" type="gradleReference"/>
         <framework src="com.google.firebase:firebase-core:$ANDROID_FIREBASE_CORE_VERSION"/>
@@ -42,6 +42,8 @@
 
     <platform name="ios">
         <config-file parent="/*" target="config.xml">
+            <!-- cordova-ios 7 has no default Swift version -->
+            <preference name="SwiftVersion" value="5"/>
             <feature name="DengageCR">
                 <param name="ios-package" value="DengageCR"/>
                 <param name="onload" value="true" />
@@ -63,7 +65,5 @@
         <source-file src="src/ios/DengageInlineOverlayView.swift"/>
         <source-file src="src/ios/DengageAppStoryOverlayView.swift"/>
         <source-file src="src/ios/DengageCRCoordinator.swift"/>
-        <dependency id="cordova-plugin-add-swift-support" version="2.0.2"/>
-        <preference name="UseSwiftLanguageVersion" default="5" />
     </platform>
 </plugin>

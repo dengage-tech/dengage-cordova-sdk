@@ -26,6 +26,14 @@ public class DengageCR : CDVPlugin {
         })
     }
 
+    // cordova-ios 8 does not accept an optional String in messageAs
+    private func okResult(_ value: String?) -> CDVPluginResult {
+        if let value = value {
+            return CDVPluginResult(status: CDVCommandStatus_OK, messageAs: value)
+        }
+        return CDVPluginResult(status: CDVCommandStatus_OK)
+    }
+
     @objc
     func promptForPushNotifications(_ command: CDVInvokedUrlCommand) {
         Dengage.promptForPushNotifications()
@@ -91,7 +99,7 @@ public class DengageCR : CDVPlugin {
     @objc
     func getContactKey(_ command: CDVInvokedUrlCommand) {
         let contactKey = Dengage.getContactKey()
-        let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: contactKey)
+        let pluginResult:CDVPluginResult = self.okResult(contactKey)
 
         self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
     }
@@ -100,7 +108,7 @@ public class DengageCR : CDVPlugin {
     @objc
     func getMobilePushToken(_ command: CDVInvokedUrlCommand) {
         let token = Dengage.getDeviceToken()
-        let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: token)
+        let pluginResult:CDVPluginResult = self.okResult(token)
 
         self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
     }
@@ -244,7 +252,7 @@ public class DengageCR : CDVPlugin {
                     let jsonString = String(data: encodedData,
                                             encoding: .utf8)
 
-                    let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: jsonString)
+                    let pluginResult:CDVPluginResult = self.okResult(jsonString)
 
                     self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
                 } catch {
@@ -357,8 +365,8 @@ public class DengageCR : CDVPlugin {
             notification["request"] = notificationReq
             response["notification"] = notification
 
-            let pluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: response)
-            pluginResult?.setKeepCallbackAs(true)
+            let pluginResult: CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: response)
+            pluginResult.setKeepCallbackAs(true)
             self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
 
         }
@@ -723,7 +731,7 @@ public class DengageCR : CDVPlugin {
     @objc
     func getLastPushPayload(_ command: CDVInvokedUrlCommand) {
         let payload = Dengage.getLastPushPayload()
-        let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: payload)
+        let pluginResult:CDVPluginResult = self.okResult(payload)
 
         self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
     }
@@ -937,7 +945,7 @@ public class DengageCR : CDVPlugin {
     @objc
     func getDeviceId (_ command: CDVInvokedUrlCommand) -> Void {
         let deviceId = Dengage.getDeviceId()
-        let pluginResult:CDVPluginResult = CDVPluginResult.init(status: CDVCommandStatus_OK, messageAs: deviceId)
+        let pluginResult:CDVPluginResult = self.okResult(deviceId)
         self.commandDelegate.send(pluginResult, callbackId: command.callbackId)
     }
 
